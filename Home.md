@@ -15,7 +15,9 @@
 
 > 实现方案：利用单例模式实现日志。
 
-[[单例模式的实现方式](https://blog.csdn.net/unonoi/article/details/121138176)](https://blog.csdn.net/unonoi/article/details/121138176)；[[spdlog - C++日志库](https://blog.xiyoulinux.com/blog/104106245)](https://blog.xiyoulinux.com/blog/104106245)；[[lock_guard and unique_ptr](https://www.cnblogs.com/linuxAndMcu/p/14576646.html)](https://www.cnblogs.com/linuxAndMcu/p/14576646.html)
+[单例模式的实现方式](https://blog.csdn.net/unonoi/article/details/121138176)]；
+[spdlog - C++日志库](https://blog.xiyoulinux.com/blog/104106245)]；
+[lock_guard and unique_ptr](https://www.cnblogs.com/linuxAndMcu/p/14576646.html)；
 
 参考的库是典型的**c++日志库`spdlog`**，它使用内存映射文件和异步日志记录技术，能够快速记录；支持多线程，能够保障线程安全（手段为互斥锁）；具有多种日志级别，采取了灵活的日志格式化选项，支持跨平台，多后端。
 
@@ -129,7 +131,9 @@ std::function<void(const K &key, V *val)> destructor; // 回调函数
 
 ## SSTable
 
-在leveldb中，当将`memory db`的数据持久化文件中时，`leveldb`会以一定的规则进行文件组织，文件格式变为`sstable`。这个部分也模仿一下`leveldb`，那先回顾一下`leveldb`中的结构。见[[leveldb源码阅读3 - File System (sstable,cache,option)](https://zhuanlan.zhihu.com/p/812053605)](https://zhuanlan.zhihu.com/p/812053605)，[[详谈leveldb中的sstable](https://zhuanlan.zhihu.com/p/7615608552)](https://zhuanlan.zhihu.com/p/7615608552)
+在leveldb中，当将`memory db`的数据持久化文件中时，`leveldb`会以一定的规则进行文件组织，文件格式变为`sstable`。这个部分也模仿一下`leveldb`，那先回顾一下`leveldb`中的结构。见
+[leveldb源码阅读3 - File System (sstable,cache,option)](https://zhuanlan.zhihu.com/p/812053605)
+[详谈leveldb中的sstable](https://zhuanlan.zhihu.com/p/7615608552)
 
 查询时，一般会通过`footer`先在`meta block`中利用`bloom filter`查询，如果不存在则直接返回，减少了磁盘IO，然后再通过`Index block`找到之后对于相应的`Data block`即可。
 
@@ -179,4 +183,4 @@ std::function<void(const K &key, V *val)> destructor; // 回调函数
 
 ## 参考
 
-1. [[leveldb - google](https://github.com/google/leveldb)](https://github.com/google/leveldb)
+1. [leveldb - google](https://github.com/google/leveldb)
