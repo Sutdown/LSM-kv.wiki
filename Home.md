@@ -6,8 +6,8 @@
 - [x] 布隆过滤器
 - [x] 内存分配器
 - [x] cache
-- [ ] 文件读写
-- [ ] sstable
+- [x] 文件读写
+- [x] sstable
 - [ ] WAL
 - [ ] memtable
 
@@ -108,9 +108,74 @@ std::unordered_map<K, Node<K, V> *> garbage_station;  // 待删除列表，从in
 std::function<void(const K &key, V *val)> destructor; // 回调函数
 ```
 
-[[lrucache-leetcode](https://leetcode.cn/problems/lru-cache/)](https://leetcode.cn/problems/lru-cache/)
+[[lrucache-leetcode](https://leetcode.cn/problems/lru-cache/)](https://leetcode.cn/problems/lru-cache/) 另：锁的设计
+
+## 文件读写
+
+实现基本的文件读写功能。
+
+### `file_write`
+
+主要用于对`WAL Write-Ahead Log`文件和`Sorted String Table`的持久化操作，实现关注于高效的文件写入，缓冲区，内存映射文件等技术，优化文件写入。
+
+- 将文件中的数据从用户空间写到文件描述符fd指向的文件，
+- 将fd指向文件的缓冲数据同步到磁盘中，
+
+在缓冲区中追加数据时，需要考虑到缓冲区内存是否可以容纳所有的数据，如果可以就直接写入，不行的话先将缓冲区中的数据刷新到磁盘再写入。
+
+### `file_read`
+
+主要用于打开文件，从缓冲区中读取数据，注意实现多线程环境下的并发读取。
+
+## SSTable
+
+在leveldb中，当将`memory db`的数据持久化文件中时，`leveldb`会以一定的规则进行文件组织，文件格式变为`sstable`。这个部分也模仿一下`leveldb`，那先回顾一下`leveldb`中的结构。见[[leveldb源码阅读3 - File System (sstable,cache,option)](https://zhuanlan.zhihu.com/p/812053605)](https://zhuanlan.zhihu.com/p/812053605)，[[详谈leveldb中的sstable](https://zhuanlan.zhihu.com/p/7615608552)](https://zhuanlan.zhihu.com/p/7615608552)
+
+查询时，一般会通过`footer`先在`meta block`中利用`bloom filter`查询，如果不存在则直接返回，减少了磁盘IO，然后再通过`Index block`找到之后对于相应的`Data block`即可。
+
+### Data Block
+
+> 存储key，value数据对
+>
+> DataBlock_1 ~ DataBlock_N：即DataBlock，由DataBLockBuilder操作
+
+```sql
++-----------------------------+
+| Record_1 - Record_n        |  <-- n条记录，每条记录是一个键值对
++-----------------------------+
+| Restart Point_1 - ..._k    |  <-- k个重启点，从该位置开始一组记录
++-----------------------------+
+| Restart_Num                |  <-- 重启点数量
++-----------------------------+
+| Restart_Offset             |  <-- 重启点数组的起始偏移量
++-----------------------------+
+```
+
+`datablock`中主要需要存储数据，为了最有效的存储数据，我们在类的`private`中设置了`pre_key`，这是为了比较前缀，只存储相同的数据，在它的记录中，它的存储格式为`shared_key_len,unshared_key_len,value_len,unshared_key_conten,value_content`，同时为了查找时的效率加快，每相隔16条记录会设置一个重启点，同时利用一个数组记录重启点数组每次的偏移量；
+
+由于偏移量的大小只能写完16条才能记录，不能实时，同时为了防止多次进行磁盘IO，因此每个数据块都是先存放在缓冲区中，等到最后满时创建数据块，创建之后就不能再添加数据了。
 
 
+
+### Meta Block
+
+> 存储`filter`相关信息
+>
+> MetaBlock：存放Filter等信息，这里每个SST只设置一个MetaBlock
+
+
+
+### Index Block
+
+> 存储每个`data block`的索引信息
+>
+> IndexBlock_1 ~ IndexBlock_N：存放对应的DataBLock的Offset信息、最大Key信息
+
+### Footer
+
+> 存储`meta index block`和`index block`的索引信息
+>
+> Footer：存放MetaBlock、IndexBlock的Offset信息
 
 ## 参考
 
